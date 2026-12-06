@@ -40,7 +40,7 @@ nav.tabs button[aria-selected=true]{background:var(--acc);color:var(--acc-ink)}
 .btn{flex:1;min-width:130px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;padding:11px 12px;border-radius:11px;cursor:pointer}
 .btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
 .btn.sms{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-.btn.off{opacity:.45;pointer-events:none}
+.btn.off,.btn[disabled]{opacity:.45;pointer-events:none}
 .status{display:flex;gap:6px;margin-top:10px}
 .status button{flex:1;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13px;padding:7px 4px;border-radius:9px;cursor:pointer}
 .status button[aria-pressed=true].s-sent{background:var(--sentsoft);color:var(--sent);border-color:var(--sent);font-weight:700}
@@ -185,12 +185,14 @@ function formHTML(){
 }
 
 function renderEnvois(){
-  var keys=Object.keys(S.entries).filter(function(k){var n=diff(keyDate(k));return keySlot(k)===S.slot&&(filter==="all"||(filter==="next"?n>=0:n<0));}).sort();
+  var keys=Object.keys(S.entries).filter(function(k){var n=diff(keyDate(k));var e0=S.entries[k];return keySlot(k)===S.slot&&(filter==="all"||(filter==="due"?(n>=0&&n<=3&&!!e0.name&&(e0.status||"todo")==="todo"):filter==="next"?n>=0:n<0));}).sort();
   if(filter==="past")keys.reverse();
   var h='<div class="seg" style="margin:0 0 12px"><button data-slot="5" aria-pressed="'+(S.slot==="5")+'">'+esc(sl("5").start)+' – '+esc(sl("5").end)+'</button><button data-slot="23" aria-pressed="'+(S.slot==="23")+'">'+esc(sl("23").start)+' – '+esc(sl("23").end)+'</button></div>';
   h+='<div class="row" style="margin-bottom:12px"><button class="btn sms" data-newform="7">+ Ajouter une semaine</button><button class="btn" data-newform="1">+ Ajouter une date</button></div>';
+  h+='<div class="row" style="margin-bottom:12px"><label class="btn">Importer un programme (.docx)<input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-impfile="1"></label></div>';
   if(F)h+=formHTML();
-  h+='<div class="chips">'+[["next","À venir"],["past","Passés"],["all","Tout"]].map(function(f){return '<button data-filter="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+'</button>';}).join("")+'</div>';
+  if(IMP)h+=impHTML();else{var mc=missingCount();if(mc)h+='<div class="card"><p class="warn" style="margin:0 0 8px">'+mc+(mc>1?' personnes du programme n\'ont':' personne du programme n\'a')+' pas de numéro.</p><div class="row"><button class="btn" data-impmiss="1">Ajouter les numéros</button></div></div>';}
+  h+='<div class="chips">'+[["due","À envoyer"],["next","À venir"],["past","Passés"],["all","Tout"]].map(function(f){return '<button data-filter="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+'</button>';}).join("")+'</div>';
   if(!keys.length)h+='<p class="hint">Rien pour l\'instant dans ce créneau. Touche « Ajouter une semaine » pour entrer les noms de ceux qui conduisent.</p>';
   keys.forEach(function(k){
     var e=S.entries[k],d=keyDate(k),n=diff(d),name=e.name||"",c=contact(name),st=e.status||"todo",r=rel(n);
@@ -222,11 +224,16 @@ function renderContacts(){
   var h='<p class="hint">Les personnes que tu as déjà utilisées sont gardées ici avec leur numéro, pour ne pas les retaper. Tu peux corriger un prénom : il change partout dans le programme.</p>'
    +'<div class="row" style="margin-bottom:10px">'+(S.device==="iphone"?"":'<button class="btn sms" data-pickcontact="1">Ajouter depuis mes contacts</button>')+'<label class="btn">Importer un fichier .vcf<input type="file" accept=".vcf,text/vcard,text/x-vcard" data-vcf="1"></label></div>'
    +'<input type="text" id="csearch" placeholder="Rechercher un nom" style="margin-bottom:12px">';
+  var mcc=S.contacts.filter(noPhone).length;
+  if(onlyMissing){h+='<p class="hint">Affichage : personnes sans numéro. <button class="link" data-impall="1">Voir tout le monde</button></p>';if(!mcc)h+='<p class="hint">Tout le monde a un numéro.</p>';}
+  else if(mcc)h+='<p class="hint">'+mcc+(mcc>1?' personnes sans numéro. ':' personne sans numéro. ')+'<button class="link" data-impmiss="1">Voir seulement celles-là</button></p>';
   if(!S.contacts.length)h+='<p class="hint">Aucun contact pour l\'instant. Ils s\'ajoutent tout seuls quand tu entres un nom dans le programme.</p>';
   S.contacts.forEach(function(c,i){
+    if(onlyMissing&&!noPhone(c))return;
     h+='<div class="card ct" data-cardname="'+esc(c.name.toLowerCase())+'"><input type="text" class="nm" data-nm="'+i+'" value="'+esc(c.name)+'" aria-label="Prénom">'
      +'<input type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="'+esc(c.phone)+'" data-phone="'+i+'" aria-label="Numéro de '+esc(c.name)+'">'
      +'<div class="seg"><button data-ch="wa" data-i="'+i+'" aria-pressed="'+(c.channel!=="sms")+'">WhatsApp</button><button data-ch="sms" data-i="'+i+'" aria-pressed="'+(c.channel==="sms")+'">SMS</button></div>'
+     +((S.device!=="iphone"&&noPhone(c))?'<div><button class="btn tiny" data-impnum="'+i+'">Prendre le numéro dans mes contacts</button></div>':'')
      +'<div><button class="link" data-del="'+i+'">Retirer cette personne</button></div></div>';
   });
   h+='<div class="card"><h2>Ajouter une personne</h2><label for="newname">Nom</label><input type="text" id="newname"><div class="row" style="margin-top:10px"><button class="btn" data-add="1">Ajouter</button></div></div>';
@@ -265,6 +272,153 @@ function rename(i,nv){var c=S.contacts[i],old=c.name;
   Object.keys(S.entries).forEach(function(k){if((S.entries[k].name||"").toLowerCase()===old.toLowerCase())S.entries[k].name=nv;});
   save();toast("Nom modifié partout");}
 function setEntryName(k,nm,phone){var e=S.entries[k];if(!e)return;nm=String(nm||"").trim();if(nm!==e.name){e.name=nm;e.status="todo";}if(nm)upsert(nm,phone);save();render();}
+
+
+/* ===== Import d'un programme Word (.docx) ===== */
+var IMP=null,onlyMissing=false;
+var WD={LUN:1,MAR:2,MER:3,JEU:4,VEN:5,SAM:6,DIM:0};
+var WNS="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+var NOTNAME=/pri[eè]re|veill|culte|jeûne|jeune|repos|annul|vacance|relâche|pas de|férié/i;
+function noPhone(c){return !String(c.phone||"").trim();}
+function u16(b,o){return b[o]|(b[o+1]<<8);}
+function u32(b,o){return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0;}
+function unzipEntry(buf,wanted){
+  var b=new Uint8Array(buf),i,eocd=-1;
+  for(i=b.length-22;i>=Math.max(0,b.length-70000);i--){if(u32(b,i)===0x06054b50){eocd=i;break;}}
+  if(eocd<0)return Promise.reject(new Error("zip"));
+  var n=u16(b,eocd+10),p=u32(b,eocd+16);
+  for(i=0;i<n;i++){
+    if(u32(b,p)!==0x02014b50)break;
+    var method=u16(b,p+10),csize=u32(b,p+20),nlen=u16(b,p+28),elen=u16(b,p+30),clen=u16(b,p+32),lho=u32(b,p+42);
+    var name=new TextDecoder().decode(b.subarray(p+46,p+46+nlen));
+    if(name===wanted){
+      var ds=lho+30+u16(b,lho+26)+u16(b,lho+28),data=b.subarray(ds,ds+csize);
+      if(method===0)return Promise.resolve(new TextDecoder().decode(data));
+      if(method!==8||typeof DecompressionStream==="undefined")return Promise.reject(new Error("deflate"));
+      return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer().then(function(ab){return new TextDecoder().decode(ab);});
+    }
+    p+=46+nlen+elen+clen;
+  }
+  return Promise.reject(new Error("nofile"));
+}
+function kids(el,ln){var r=[],c=el.childNodes;for(var i=0;i<c.length;i++)if(c[i].localName===ln&&c[i].namespaceURI===WNS)r.push(c[i]);return r;}
+function ptext(p){var t=p.getElementsByTagNameNS(WNS,"t"),s="";for(var i=0;i<t.length;i++)s+=t[i].textContent;return s.replace(/\s+/g," ").trim();}
+function docRows(xml){
+  var doc=new DOMParser().parseFromString(xml,"application/xml");
+  if(doc.getElementsByTagName("parsererror").length)throw new Error("xml");
+  var out=[],tbls=doc.getElementsByTagNameNS(WNS,"tbl");
+  for(var a=0;a<tbls.length;a++){var trs=kids(tbls[a],"tr");
+    for(var b=0;b<trs.length;b++){var tcs=kids(trs[b],"tc");if(tcs.length<3)continue;
+      out.push(tcs.map(function(tc){return kids(tc,"p").map(ptext);}));}}
+  return out;
+}
+function cleanName(s){
+  s=String(s||"").replace(/\s+/g," ").trim();
+  if(!s||/^(x|-|–|—|\/|\.|n\/a|néant|aucun|aucune)$/i.test(s))return "";
+  return s.toLowerCase().replace(/(^|[\s\-'’])([a-zà-ÿ])/g,function(m,a,b){return a+b.toUpperCase();});
+}
+function guessDate(wd,d,hm,yg){
+  var best=null,bs=99;
+  for(var dy=-1;dy<=1;dy++)for(var dm=-1;dm<=1;dm++){
+    var dt=new Date(yg+dy,hm-1+dm,d);
+    if(dt.getDate()!==d||dt.getDay()!==wd)continue;
+    var sc=Math.abs(dy)*10+Math.abs(dm);
+    if(sc<bs){bs=sc;best=dt;}
+  }
+  return best;
+}
+function buildProgram(rows,yg){
+  var res=[],hm=0,prev=null;
+  rows.forEach(function(r){
+    var hd=(r[1][0]||"").match(/\(\s*[^)\/]*\/\s*(\d{1,2})\s*\)/);
+    if(hd){hm=+hd[1];return;}
+    var days=r[1];
+    for(var i=0;i<days.length;i++){
+      var m=days[i].match(/^(LUN|MAR|MER|JEU|VEN|SAM|DIM)[A-Za-zéÉ.]*\s*(\d{1,2})$/i);
+      if(!m)continue;
+      var wd=WD[m[1].toUpperCase()],d=+m[2],dt=null;
+      if(prev){var nx=add(prev,1);if(nx.getDate()===d&&nx.getDay()===wd)dt=nx;}
+      if(!dt)dt=guessDate(wd,d,hm||(today().getMonth()+1),yg);
+      if(!dt)continue;
+      prev=dt;
+      [[0,"5"],[2,"23"]].forEach(function(c){var nm=cleanName(r[c[0]][i]);if(nm)res.push({date:dt,slot:c[1],name:nm});});
+    }
+  });
+  return res;
+}
+function newImp(items,fname){
+  var off={};
+  items.forEach(function(it){if(NOTNAME.test(it.name)||it.name.split(" ").length>3)off[it.name]=true;});
+  return{items:items,file:fname,from:true,replace:true,off:off};
+}
+function impUse(){return IMP.items.filter(function(it){return !IMP.from||diff(it.date)>=0;});}
+function missingCount(){
+  var used={};
+  Object.keys(S.entries).forEach(function(k){var e=S.entries[k];if(e.name&&diff(keyDate(k))>=0)used[e.name.toLowerCase()]=1;});
+  return S.contacts.filter(function(c){return used[c.name.toLowerCase()]&&noPhone(c);}).length;
+}
+var CHK='display:flex;gap:8px;align-items:center;font-weight:400;color:var(--ink);font-size:15px;margin:5px 0';
+function impHTML(){
+  var use=impUse(),names={},order=[],c5=0,c23=0,repl=0,first=null,last=null;
+  use.forEach(function(it){
+    if(names[it.name]===undefined){names[it.name]=0;order.push(it.name);}
+    names[it.name]++;
+    if(IMP.off[it.name])return;
+    if(it.slot==="5")c5++;else c23++;
+    var o=S.entries[key(it.date,it.slot)];
+    if(o&&o.name&&o.name.toLowerCase()!==it.name.toLowerCase())repl++;
+    if(!first||it.date<first)first=it.date;
+    if(!last||it.date>last)last=it.date;
+  });
+  order.sort(function(a,b){return a.localeCompare(b,"fr");});
+  var tot=c5+c23;
+  var h='<div class="card"><h2>Importer le programme</h2><p class="hint">Fichier : '+esc(IMP.file)+'</p>'
+   +'<label style="'+CHK+'"><input type="checkbox" data-impopt="from"'+(IMP.from?" checked":"")+'> Ignorer les dates déjà passées</label>'
+   +'<label style="'+CHK+'"><input type="checkbox" data-impopt="replace"'+(IMP.replace?" checked":"")+'> Remplacer les dates déjà saisies</label>'
+   +'<label>Personnes trouvées (décoche ce qui n\'est pas une personne)</label>';
+  order.forEach(function(nm){
+    var c=contact(nm),has=c&&!noPhone(c);
+    h+='<label style="'+CHK+'"><input type="checkbox" data-impname="'+esc(nm)+'"'+(IMP.off[nm]?"":" checked")+'> '+esc(nm)+' · '+names[nm]+'× <span class="hint" style="margin:0">'+(has?"numéro enregistré":"numéro à ajouter")+'</span></label>';
+  });
+  if(tot)h+='<p class="hint">'+tot+' dates à importer ('+c5+' à '+esc(sl("5").start)+', '+c23+' à '+esc(sl("23").start)+'), du '+esc(shortDate(first))+' '+first.getFullYear()+' au '+esc(shortDate(last))+' '+last.getFullYear()+'.'+(repl&&IMP.replace?' '+repl+' date(s) déjà saisie(s) seront remplacées.':'')+'</p>';
+  else h+='<p class="hint">Rien à importer avec ces choix.</p>';
+  h+='<div class="row" style="margin-top:12px"><button class="btn sms" data-impgo="1"'+(tot?'':' disabled')+'>Importer</button><button class="btn" data-impcancel="1">Annuler</button></div></div>';
+  return h;
+}
+function impGo(){
+  var n=0;
+  impUse().forEach(function(it){
+    if(IMP.off[it.name])return;
+    var k=key(it.date,it.slot),old=S.entries[k],same=!!(old&&old.name&&old.name.toLowerCase()===it.name.toLowerCase());
+    if(old&&old.name&&!same&&!IMP.replace)return;
+    S.entries[k]={name:it.name,status:same?(old.status||"todo"):"todo"};
+    upsert(it.name);n++;
+  });
+  IMP=null;filter="next";save();render();
+  var m=missingCount();
+  toast(n+" dates importées"+(m?" · "+m+" numéro(s) à ajouter":""));
+}
+document.addEventListener("change",function(e){
+  var t=e.target,d=t.dataset;
+  if(d.impfile&&t.files&&t.files[0]){
+    var f=t.files[0];t.value="";toast("Lecture du programme…");
+    f.arrayBuffer().then(function(buf){return unzipEntry(buf,"word/document.xml");}).then(function(xml){
+      var items=buildProgram(docRows(xml),today().getFullYear());
+      if(!items.length){toast("Aucune date trouvée. Le fichier doit contenir le tableau 5 hrs / Jours / 23 hrs.");return;}
+      IMP=newImp(items,f.name);tab="envois";F=null;render();window.scrollTo(0,0);
+    }).catch(function(err){toast(err&&err.message==="deflate"?"Ce navigateur ne sait pas ouvrir ce fichier. Utilise Chrome ou Safari à jour.":"Fichier illisible. Choisis le programme au format .docx.");});
+  }
+  else if(d.impopt&&IMP){IMP[d.impopt]=t.checked;render();}
+  else if(d.impname!==undefined&&IMP){if(t.checked)delete IMP.off[d.impname];else IMP.off[d.impname]=true;render();}
+});
+document.addEventListener("click",function(e){
+  var t=e.target.closest("button");if(!t)return;var d=t.dataset;
+  if(d.impcancel){IMP=null;render();}
+  else if(d.impgo&&IMP){impGo();}
+  else if(d.impmiss){onlyMissing=true;tab="contacts";render();window.scrollTo(0,0);}
+  else if(d.impall){onlyMissing=false;render();}
+  else if(d.impnum!==undefined){var i=+d.impnum;pick().then(function(r){if(!r)return;if(!r.phone){toast("Ce contact n'a pas de numéro");return;}S.contacts[i].phone=r.phone;save();render();toast("Numéro ajouté pour "+S.contacts[i].name);});}
+});
 
 document.addEventListener("click",function(e){
   var t=e.target.closest("button,a");if(!t)return;var d=t.dataset;
