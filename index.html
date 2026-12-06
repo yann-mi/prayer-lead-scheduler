@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prayer Lead Scheduler</title>
+<meta name="author" content="JIREH Solutions IT">
+<meta name="copyright" content="© 2026 JIREH Solutions IT. Tous droits réservés.">
+<!-- © 2026 JIREH Solutions IT. Tous droits réservés. Copie, revente et réutilisation interdites sans autorisation écrite. -->
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2433;--mute:#667085;--line:#e4e2da;--acc:#1f6f78;--acc-ink:#fff;--accsoft:#e3f1f2;--wa:#1a8f4c;--warn:#b54708;--warnsoft:#fff1e0;--ok:#067647;--oksoft:#e0f5ea;--sent:#175cd3;--sentsoft:#e3edfd}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1b212b;--ink:#eceff4;--mute:#97a1b3;--line:#2c3441;--acc:#4fb3bd;--acc-ink:#08242a;--accsoft:#173238;--wa:#3ecf7f;--warn:#ffb15c;--warnsoft:#3a2a14;--ok:#5ee0a0;--oksoft:#12301f;--sent:#8ab4ff;--sentsoft:#16284a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 90px}
+header h1{font-size:22px;margin:4px 0 2px}
+header p{margin:0 0 14px;color:var(--mute);font-size:14px}
+nav.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px;position:sticky;top:6px;z-index:5}
+nav.tabs button{flex:1;border:0;background:none;color:var(--mute);font:inherit;font-weight:600;padding:9px 4px;border-radius:9px;cursor:pointer}
+nav.tabs button[aria-selected=true]{background:var(--acc);color:var(--acc-ink)}
+.chips{display:flex;gap:6px;margin-bottom:12px}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:6px 12px;border-radius:99px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--accsoft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card.due{border-color:var(--acc);box-shadow:0 0 0 2px var(--accsoft)}
+.card.past{opacity:.6}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.date{font-weight:700;font-size:17px;text-transform:capitalize}
+.rel{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--line);color:var(--mute);white-space:nowrap}
+.rel.now{background:var(--acc);color:var(--acc-ink)}
+.who{font-size:20px;margin:2px 0 8px}
+.who small{color:var(--mute);font-size:13px;font-weight:400;margin-left:6px}
+.preview{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--mute);margin:8px 0 10px;white-space:pre-wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{flex:1;min-width:130px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;padding:11px 12px;border-radius:11px;cursor:pointer}
+.btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+.btn.sms{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn.off{opacity:.45;pointer-events:none}
+.status{display:flex;gap:6px;margin-top:10px}
+.status button{flex:1;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13px;padding:7px 4px;border-radius:9px;cursor:pointer}
+.status button[aria-pressed=true].s-sent{background:var(--sentsoft);color:var(--sent);border-color:var(--sent);font-weight:700}
+.status button[aria-pressed=true].s-ok{background:var(--oksoft);color:var(--ok);border-color:var(--ok);font-weight:700}
+.status button[aria-pressed=true].s-todo{background:var(--warnsoft);color:var(--warn);border-color:var(--warn);font-weight:700}
+.warn{color:var(--warn);font-size:13px;margin:0 0 8px}
+.more{margin-top:10px;font-size:13px;color:var(--mute)}
+.more select{font:inherit;margin-left:6px;padding:4px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.more a,.link{color:var(--acc);cursor:pointer;background:none;border:0;font:inherit;text-decoration:underline;padding:0}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 4px}
+input[type=text],input[type=tel],input[type=date],textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.ct{display:grid;grid-template-columns:1fr;gap:6px}
+.nm{font-weight:700}
+.gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);z-index:50}
+body.ok .gate{display:none}
+body:not(.ok) .wrap{display:none}
+.gate .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.gate h1{font-size:20px;margin:0 0 6px}
+.gate .err{color:var(--warn);font-size:14px;min-height:20px;margin:8px 0 0}
+.legal{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--mute);font-size:12px;line-height:1.5}
+.tiny{flex:0 0 auto!important;min-width:0!important;padding:10px 12px}
+input[type=file]{display:none}
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button{flex:1;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;padding:8px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accsoft);border-color:var(--acc);color:var(--acc);font-weight:700}
+.hint{color:var(--mute);font-size:13px;margin:6px 0}
+h2{font-size:17px;margin:0 0 6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90%}
+#toast.on{opacity:1}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.sheet-in{background:var(--card);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 14px 22px}
+.pick{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;padding:11px 4px;cursor:pointer}
+.pick small{color:var(--mute)}
+#plist{max-height:34vh;overflow:auto}
+</style>
+
+<div class="gate" id="gate"><form class="box" id="gateform" autocomplete="off">
+  <h1>Prayer Lead Scheduler</h1>
+  <p class="hint">Accès réservé. Entre le code qu'on t'a donné.</p>
+  <label for="gatecode">Code d'accès</label>
+  <input type="text" id="gatecode" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div class="err" id="gateerr" role="alert"></div>
+  <div class="row" style="margin-top:12px"><button class="btn sms" type="submit">Entrer</button></div>
+  <p class="legal" style="margin-top:18px;padding-top:12px"><b>© 2026 JIREH Solutions IT. Tous droits réservés.</b></p>
+</form></div>
+<div class="wrap">
+  <header>
+    <h1>Prayer Lead Scheduler</h1>
+    <p>Prévenir chaque personne qui conduit · message prêt à envoyer en un appui</p>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="envois" aria-selected="true">Programme</button>
+    <button role="tab" data-tab="contacts" aria-selected="false">Contacts</button>
+    <button role="tab" data-tab="reglages" aria-selected="false">Réglages</button>
+  </nav>
+  <main id="view"></main>
+  <footer class="legal"><b>© 2026 JIREH Solutions IT. Tous droits réservés.</b><br>Cette appli sert uniquement à prévenir des personnes de leur programmation pour une prière ou un culte. La copier, la revendre, la modifier pour la redistribuer, ou l'utiliser pour du démarchage, du spam ou du harcèlement est interdit. Elle n'envoie aucun message à ta place : chaque envoi part de ton propre WhatsApp ou de tes SMS, sous ta responsabilité.</footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+
+
+var DAYS=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+var MONTHS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+var DEF_TPL="Salut {nom}. J'espère que tu vas bien. Tu es programmé(e) pour conduire le culte de {heure}, {date}. Merci de confirmer ta disponibilité.";
+var KEY="culte5h-v1";
+function defSlots(){return{"5":{start:"5h",end:"5h40"},"23":{start:"23h",end:"23h30"}};}
+
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function pd(t){var p=String(t||"").split("-").map(Number);if(p.length!==3||!p[0]||!p[1]||!p[2])return null;return new Date(p[0],p[1]-1,p[2]);}
+function add(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);}
+function today(){var t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate());}
+function diff(d){return Math.round((d-today())/86400000);}
+
+function normalize(s){
+  s=s&&typeof s==="object"?s:{};
+  if(s.v!==2){s={v:2,contacts:(s.contacts||[]).filter(function(c){return c&&c.phone&&String(c.phone).trim();}).map(function(c){return{name:c.name,phone:c.phone,channel:c.channel||"wa"};}),tpl:s.tpl,slots:s.slots,cc:s.cc,slot:s.slot,entries:{}};}
+  s.contacts=Array.isArray(s.contacts)?s.contacts:[];
+  s.entries=s.entries&&typeof s.entries==="object"?s.entries:{};
+  s.tpl=s.tpl||DEF_TPL;
+  if(s.tpl.indexOf("{heure}")<0)s.tpl=s.tpl.replace(/\b5\s?h\b/g,"{heure}");
+  s.cc=s.cc||"33";s.device=s.device==="iphone"||s.device==="android"?s.device:(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iphone":"android");s.slot=s.slot==="23"?"23":"5";s.slots=s.slots||defSlots();
+  return s;
+}
+var mem=null;
+function load(){var s=null;try{s=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){}return normalize(s||mem);}
+var S=load();
+function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function contact(name){var n=String(name||"").trim().toLowerCase();if(!n)return null;for(var i=0;i<S.contacts.length;i++)if(S.contacts[i].name.toLowerCase()===n)return S.contacts[i];return null;}
+function upsert(name,phone,channel){name=String(name||"").trim();if(!name)return null;var c=contact(name);if(!c){c={name:name,phone:"",channel:channel||"wa"};S.contacts.push(c);}if(phone)c.phone=phone;return c;}
+function sl(slot){return S.slots[slot||"5"]||defSlots()[slot||"5"];}
+function dateLabel(d){return "le "+DAYS[d.getDay()]+" "+d.getDate()+(d.getDate()===1?"er ":" ")+MONTHS[d.getMonth()];}
+function shortDate(d){return DAYS[d.getDay()]+" "+d.getDate()+" "+MONTHS[d.getMonth()];}
+function message(name,d,slot){return S.tpl.replace(/\{nom\}/g,name).replace(/\{heure\}/g,sl(slot).start).replace(/\{horaire\}/g,"de "+sl(slot).start+" à "+sl(slot).end).replace(/\{date\}/g,dateLabel(d));}
+function phoneDigits(p){var s=(p||"").trim();if(!s)return "";var plus=s.charAt(0)==="+";s=s.replace(/\D/g,"");if(!s)return "";if(plus)return s;if(s.indexOf("00")===0)return s.slice(2);if(s.charAt(0)==="0")return S.cc+s.slice(1);return s;}
+var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+function link(c,msg){var n=phoneDigits(c&&c.phone);if(!n)return "";
+  if(c.channel==="sms")return "sms:+"+n+(S.device==="iphone"?"&":"?")+"body="+encodeURIComponent(msg);
+  return "https://wa.me/"+n+"?text="+encodeURIComponent(msg);}
+function toast(t){var e=document.getElementById("toast");e.textContent=t;e.className="on";clearTimeout(toast.t);toast.t=setTimeout(function(){e.className="";},2600);}
+function copy(t){
+  function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");toast("Copié");}catch(e){toast("Copie impossible : sélectionne le texte à la main");}document.body.removeChild(a);}
+  try{navigator.clipboard.writeText(t).then(function(){toast("Copié");},fb);}catch(e){fb();}
+}
+function key(d,slot){return iso(d)+"@"+slot;}
+function keyDate(k){return pd(k.split("@")[0]);}
+function keySlot(k){return k.split("@")[1];}
+
+function pick(){
+  if(!(navigator.contacts&&navigator.contacts.select)){toast("Ton téléphone ne permet pas d'ouvrir les contacts depuis cette page. Tape le nom, ou importe un fichier .vcf dans l'onglet Contacts.");return Promise.resolve(null);}
+  return navigator.contacts.select(["name","tel"],{multiple:false}).then(function(r){
+    if(!r||!r.length)return null;var c=r[0];
+    var nm=(c.name&&c.name[0]||"").trim();if(!nm){toast("Ce contact n'a pas de nom");return null;}
+    return{name:nm,phone:(c.tel&&c.tel[0]||"").trim()};
+  }).catch(function(){toast("Accès aux contacts refusé ou indisponible ici. Tape le nom à la main.");return null;});
+}
+function parseVcf(t){var out=[];t=t.replace(/\r/g,"").replace(/\n[ \t]/g,"");t.split(/BEGIN:VCARD/i).slice(1).forEach(function(b){var fn=(b.match(/^FN[^:\n]*:(.*)$/mi)||[])[1];var tel=(b.match(/^(?:item\d+\.)?TEL[^:\n]*:(.*)$/mi)||[])[1];if(fn&&fn.trim())out.push({name:fn.trim(),phone:(tel||"").trim()});});return out;}
+
+var tab="envois",filter="next",F=null,clearing=false;
+var view=document.getElementById("view");
+function rel(n){if(n<0)return["Passé",""];if(n===0)return["Aujourd'hui","now"];if(n===1)return["Demain","now"];if(n===2)return["Dans 2 jours","now"];return["Dans "+n+" jours",""];}
+function nextMonday(){var d=today();while(d.getDay()!==1)d=add(d,1);return d;}
+function pb(a,v){return S.device==="iphone"?"":'<button class="btn tiny" data-'+a+'="'+v+'">Contacts</button>';}
+function nameList(){return '<datalist id="nameslist">'+S.contacts.map(function(c){return '<option value="'+esc(c.name)+'">';}).join("")+'</datalist>';}
+
+function formHTML(){
+  var h='<div class="card"><h2>'+(F.n>1?"Ajouter une semaine":"Ajouter une date")+' · '+esc(sl(S.slot).start)+' – '+esc(sl(S.slot).end)+'</h2>'
+   +'<p class="hint">'+(S.device==="iphone"?"Tape un nom, ou choisis un nom déjà enregistré. Pour retrouver tes contacts ici, importe un fichier .vcf dans l'onglet Contacts.":"Tape un nom, ou touche « Contacts » pour le prendre dans ton téléphone.")+' Laisse vide un jour où personne ne conduit.</p>'
+   +'<label>'+(F.n>1?"Premier jour de la semaine":"Date")+'</label><input type="date" data-fstart="1" value="'+esc(F.start)+'">';
+  var d0=pd(F.start);
+  if(d0)for(var i=0;i<F.n;i++){
+    h+='<label>'+esc(shortDate(add(d0,i)))+'</label><div class="row"><input type="text" list="nameslist" style="flex:1" placeholder="Nom de la personne" data-fname="'+i+'" value="'+esc(F.names[i]||"")+'">'+pb("pickrow",i)+'</div>';
+  }
+  h+='<div class="row" style="margin-top:14px"><button class="btn sms" data-fsave="1">Enregistrer</button><button class="btn" data-fcancel="1">Annuler</button></div></div>';
+  return h;
+}
+
+function renderEnvois(){
+  var keys=Object.keys(S.entries).filter(function(k){var n=diff(keyDate(k));return keySlot(k)===S.slot&&(filter==="all"||(filter==="next"?n>=0:n<0));}).sort();
+  if(filter==="past")keys.reverse();
+  var h='<div class="seg" style="margin:0 0 12px"><button data-slot="5" aria-pressed="'+(S.slot==="5")+'">'+esc(sl("5").start)+' – '+esc(sl("5").end)+'</button><button data-slot="23" aria-pressed="'+(S.slot==="23")+'">'+esc(sl("23").start)+' – '+esc(sl("23").end)+'</button></div>';
+  h+='<div class="row" style="margin-bottom:12px"><button class="btn sms" data-newform="7">+ Ajouter une semaine</button><button class="btn" data-newform="1">+ Ajouter une date</button></div>';
+  if(F)h+=formHTML();
+  h+='<div class="chips">'+[["next","À venir"],["past","Passés"],["all","Tout"]].map(function(f){return '<button data-filter="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+'</button>';}).join("")+'</div>';
+  if(!keys.length)h+='<p class="hint">Rien pour l\'instant dans ce créneau. Touche « Ajouter une semaine » pour entrer les noms de ceux qui conduisent.</p>';
+  keys.forEach(function(k){
+    var e=S.entries[k],d=keyDate(k),n=diff(d),name=e.name||"",c=contact(name),st=e.status||"todo",r=rel(n);
+    var msg=name?message(name,d,S.slot):"",href=name&&c?link(c,msg):"";
+    var due=n>=1&&n<=2&&st==="todo"&&!!name;
+    var chan=c&&c.channel==="sms"?"SMS":"WhatsApp";
+    h+='<article class="card'+(due?' due':'')+(n<0?' past':'')+'">'
+     +'<div class="top"><div class="date">'+esc(shortDate(d))+'</div><span class="rel '+(due?'now':'')+'">'+(due?'À envoyer · ':'')+esc(r[0])+'</span></div>'
+     +'<div class="row" style="margin:8px 0"><input type="text" class="nm" list="nameslist" style="flex:1" placeholder="Nom de la personne" data-ename="'+esc(k)+'" value="'+esc(name)+'" aria-label="Nom">'+pb("pickent",esc(k))+'</div>';
+    if(!name){h+='<p class="warn">Choisis un nom pour préparer le message.</p>';}
+    else{
+      h+='<div class="row" style="margin-bottom:8px"><input type="tel" inputmode="tel" style="flex:1;min-width:130px" placeholder="Numéro de téléphone" data-cphone="'+esc(k)+'" value="'+esc(c?c.phone:"")+'" aria-label="Numéro">'
+       +'<div class="seg" style="margin:0;flex:0 0 auto"><button data-cch="wa" data-k="'+esc(k)+'" aria-pressed="'+(!c||c.channel!=="sms")+'">WhatsApp</button><button data-cch="sms" data-k="'+esc(k)+'" aria-pressed="'+(!!c&&c.channel==="sms")+'">SMS</button></div></div>';
+      if(!href)h+='<p class="warn">Ajoute le numéro pour pouvoir envoyer.</p>';
+      h+='<div class="preview">'+esc(msg)+'</div>'
+       +'<div class="row"><a class="btn '+(c&&c.channel==="sms"?'sms':'wa')+(href?'':' off')+'" '+(href?'href="'+esc(href)+'" target="_blank" rel="noopener"':'')+'>Envoyer par '+chan+'</a>'
+       +'<button class="btn" data-copy="'+esc(k)+'">Copier le message</button></div>'
+       +'<div class="status">'
+       +'<button class="s-todo" data-st="todo" data-id="'+esc(k)+'" aria-pressed="'+(st==="todo")+'">À envoyer</button>'
+       +'<button class="s-sent" data-st="sent" data-id="'+esc(k)+'" aria-pressed="'+(st==="sent")+'">Envoyé</button>'
+       +'<button class="s-ok" data-st="ok" data-id="'+esc(k)+'" aria-pressed="'+(st==="ok")+'">Confirmé</button></div>';
+    }
+    h+='<div class="more"><button class="link" data-delent="'+esc(k)+'">Supprimer cette date</button></div></article>';
+  });
+  view.innerHTML=h+nameList();
+}
+
+function renderContacts(){
+  var h='<p class="hint">Les personnes que tu as déjà utilisées sont gardées ici avec leur numéro, pour ne pas les retaper. Tu peux corriger un prénom : il change partout dans le programme.</p>'
+   +'<div class="row" style="margin-bottom:10px">'+(S.device==="iphone"?"":'<button class="btn sms" data-pickcontact="1">Ajouter depuis mes contacts</button>')+'<label class="btn">Importer un fichier .vcf<input type="file" accept=".vcf,text/vcard,text/x-vcard" data-vcf="1"></label></div>'
+   +'<input type="text" id="csearch" placeholder="Rechercher un nom" style="margin-bottom:12px">';
+  if(!S.contacts.length)h+='<p class="hint">Aucun contact pour l\'instant. Ils s\'ajoutent tout seuls quand tu entres un nom dans le programme.</p>';
+  S.contacts.forEach(function(c,i){
+    h+='<div class="card ct" data-cardname="'+esc(c.name.toLowerCase())+'"><input type="text" class="nm" data-nm="'+i+'" value="'+esc(c.name)+'" aria-label="Prénom">'
+     +'<input type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="'+esc(c.phone)+'" data-phone="'+i+'" aria-label="Numéro de '+esc(c.name)+'">'
+     +'<div class="seg"><button data-ch="wa" data-i="'+i+'" aria-pressed="'+(c.channel!=="sms")+'">WhatsApp</button><button data-ch="sms" data-i="'+i+'" aria-pressed="'+(c.channel==="sms")+'">SMS</button></div>'
+     +'<div><button class="link" data-del="'+i+'">Retirer cette personne</button></div></div>';
+  });
+  h+='<div class="card"><h2>Ajouter une personne</h2><label for="newname">Nom</label><input type="text" id="newname"><div class="row" style="margin-top:10px"><button class="btn" data-add="1">Ajouter</button></div></div>';
+  view.innerHTML=h;
+}
+
+function renderReglages(){
+  var sample=message("Marie",new Date(2026,11,9),"5");
+  view.innerHTML='<div class="card"><h2>Mon téléphone</h2><p class="hint">Choisis le tien : l\'appli adapte les boutons. Android peut ouvrir tes contacts depuis Chrome. Sur iPhone, tape les noms ou importe un fichier .vcf.</p><div class="seg"><button data-device="android" aria-pressed="'+(S.device==="android")+'">Android</button><button data-device="iphone" aria-pressed="'+(S.device==="iphone")+'">iPhone</button></div></div>'
+   +'<div class="card"><h2>Horaires des deux créneaux</h2><p class="hint">Change l\'heure quand tu veux, par exemple 12h30 à 13h30 ou 17h à 18h. Écris-la comme tu veux la voir dans le message.</p>'
+   +["5","23"].map(function(k,i){return '<label>Créneau '+(i+1)+'</label><div class="row"><input type="text" style="flex:1;min-width:90px" data-sf="'+k+'.start" value="'+esc(sl(k).start)+'" aria-label="Début du créneau '+(i+1)+'"><input type="text" style="flex:1;min-width:90px" data-sf="'+k+'.end" value="'+esc(sl(k).end)+'" aria-label="Fin du créneau '+(i+1)+'"></div>';}).join("")
+   +'<p class="hint">Début à gauche, fin à droite.</p></div>'
+   +'<div class="card"><h2>Texte du message</h2><p class="hint">Écris <b>{nom}</b>, <b>{date}</b> et <b>{heure}</b> (début du créneau) et, si tu veux, <b>{horaire}</b> (« de 5h à 5h40 ») : ils sont remplacés automatiquement pour chaque personne.</p>'
+   +'<textarea id="tpl">'+esc(S.tpl)+'</textarea><div class="preview" id="tplprev">'+esc(sample)+'</div>'
+   +'<div class="row"><button class="btn" data-reset="1">Remettre le texte d\'origine</button></div></div>'
+   +'<div class="card"><h2>Indicatif pays par défaut</h2><p class="hint">Utilisé pour les numéros qui commencent par 0 (France : 33).</p><input type="text" inputmode="numeric" id="cc" value="'+esc(S.cc)+'"></div>'
+   +'<div class="card"><h2>Programme</h2><p class="hint">Efface toutes les dates du programme en une fois. Les contacts sont conservés.</p>'
+   +'<div class="row"><button class="btn" data-clearprog="1">'+(clearing?"Appuie encore pour confirmer":"Vider le programme")+'</button></div></div>'
+   +'<div class="card"><h2>Sauvegarde</h2><p class="hint">Tes données sont gardées sur cet appareil. Copie la sauvegarde pour la conserver, par exemple dans tes notes, puis colle-la ici pour restaurer.</p>'
+   +'<div class="row"><button class="btn" data-backup="1">Copier la sauvegarde</button></div>'
+   +'<label for="restore">Coller une sauvegarde</label><textarea id="restore" style="min-height:70px"></textarea>'
+   +'<div class="row" style="margin-top:10px"><button class="btn" data-restore="1">Restaurer</button></div></div>'
+   +'<p class="hint">L\'appli prépare le message et ouvre WhatsApp ou ton application SMS ; tu appuies sur envoyer toi-même, puis tu marques « Envoyé ».</p>';
+}
+
+function render(){
+  Array.prototype.forEach.call(document.querySelectorAll("nav.tabs button"),function(b){b.setAttribute("aria-selected",b.dataset.tab===tab);});
+  (tab==="envois"?renderEnvois:tab==="contacts"?renderContacts:renderReglages)();
+}
+
+function rename(i,nv){var c=S.contacts[i],old=c.name;
+  if(!nv){toast("Le prénom ne peut pas être vide");render();return;}
+  if(nv===old)return;
+  if(S.contacts.some(function(x,j){return j!==i&&x.name.toLowerCase()===nv.toLowerCase();})){toast("Ce nom existe déjà");render();return;}
+  c.name=nv;
+  Object.keys(S.entries).forEach(function(k){if((S.entries[k].name||"").toLowerCase()===old.toLowerCase())S.entries[k].name=nv;});
+  save();toast("Nom modifié partout");}
+function setEntryName(k,nm,phone){var e=S.entries[k];if(!e)return;nm=String(nm||"").trim();if(nm!==e.name){e.name=nm;e.status="todo";}if(nm)upsert(nm,phone);save();render();}
+
+document.addEventListener("click",function(e){
+  var t=e.target.closest("button,a");if(!t)return;var d=t.dataset;
+  if(d.tab){tab=d.tab;render();window.scrollTo(0,0);}
+  else if(d.device){S.device=d.device;save();render();}
+  else if(d.filter){filter=d.filter;render();}
+  else if(d.slot){S.slot=d.slot;F=null;save();render();}
+  else if(d.newform){var n=+d.newform;F={n:n,start:iso(n>1?nextMonday():today()),names:[]};render();}
+  else if(d.fcancel){F=null;render();}
+  else if(d.fsave){var d0=pd(F.start);if(!d0){toast("Choisis une date");return;}var c=0;for(var i=0;i<F.n;i++){var nm=(F.names[i]||"").trim();if(!nm)continue;var k=key(add(d0,i),S.slot),old=S.entries[k];S.entries[k]={name:nm,status:old&&old.name===nm?old.status:"todo"};upsert(nm);c++;}F=null;save();render();toast(c?c+(c>1?" dates enregistrées":" date enregistrée"):"Aucun nom entré");}
+  else if(d.pickrow!==undefined){pick().then(function(r){if(!r)return;F.names[+d.pickrow]=r.name;upsert(r.name,r.phone);save();render();});}
+  else if(d.pickent){pick().then(function(r){if(!r)return;S.entries[d.pickent].name===r.name||(S.entries[d.pickent].status="todo");S.entries[d.pickent].name=r.name;upsert(r.name,r.phone);save();render();});}
+  else if(d.pickcontact){pick().then(function(r){if(!r)return;upsert(r.name,r.phone);save();render();toast(r.name+" ajouté");});}
+  else if(d.st){S.entries[d.id].status=d.st;save();render();}
+  else if(d.copy){var en=S.entries[d.copy];copy(message(en.name,keyDate(d.copy),keySlot(d.copy)));}
+  else if(d.cch){var en2=S.entries[d.k];var cc=upsert(en2&&en2.name);if(cc){cc.channel=d.cch;save();render();}}
+  else if(d.delent){delete S.entries[d.delent];save();render();}
+  else if(d.ch){S.contacts[+d.i].channel=d.ch;save();render();}
+  else if(d.add){var v=document.getElementById("newname").value.trim();if(!v)return;if(contact(v)){toast("Ce nom existe déjà");return;}upsert(v);save();render();}
+  else if(d.del){S.contacts.splice(+d.del,1);save();render();}
+  else if(d.reset){S.tpl=DEF_TPL;save();render();}
+  else if(d.clearprog){if(!clearing){clearing=true;render();setTimeout(function(){if(clearing){clearing=false;if(tab==="reglages")render();}},4000);}else{clearing=false;S.entries={};save();render();toast("Programme vidé");}}
+  else if(d.backup){copy(JSON.stringify({v:2,contacts:S.contacts,entries:S.entries,tpl:S.tpl,cc:S.cc,slots:S.slots}));}
+  else if(d.restore){try{var o=JSON.parse(document.getElementById("restore").value);if(!o||!o.contacts)throw 0;o.v=o.v||1;S=normalize(o);save();toast("Sauvegarde restaurée");render();}catch(x){toast("Sauvegarde non reconnue");}}
+});
+document.addEventListener("input",function(e){
+  var t=e.target;
+  if(t.dataset.phone!==undefined){S.contacts[+t.dataset.phone].phone=t.value;save();}
+  else if(t.dataset.fname!==undefined&&F){F.names[+t.dataset.fname]=t.value;}
+  else if(t.id==="tpl"){S.tpl=t.value||DEF_TPL;save();document.getElementById("tplprev").textContent=message("Marie",new Date(2026,11,9),"5");}
+  else if(t.dataset.sf){var q=t.dataset.sf.split(".");S.slots[q[0]][q[1]]=t.value.trim()||defSlots()[q[0]][q[1]];save();var pv=document.getElementById("tplprev");if(pv)pv.textContent=message("Marie",new Date(2026,11,9),"5");}
+  else if(t.id==="cc"){S.cc=t.value.replace(/\D/g,"")||"33";save();}
+  else if(t.id==="csearch"){var q2=t.value.trim().toLowerCase();Array.prototype.forEach.call(document.querySelectorAll("[data-cardname]"),function(el){el.style.display=el.dataset.cardname.indexOf(q2)<0?"none":"";});}
+});
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.dataset.ename){setEntryName(t.dataset.ename,t.value);}
+  else if(t.dataset.cphone){var en=S.entries[t.dataset.cphone];var c=upsert(en&&en.name);if(c){c.phone=t.value.trim();save();render();}}
+  else if(t.dataset.fstart&&F){F.start=t.value;render();}
+  else if(t.dataset.nm!==undefined){rename(+t.dataset.nm,t.value.trim());}
+  else if(t.dataset.vcf&&t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){var list=parseVcf(String(fr.result||""));list.forEach(function(p){upsert(p.name,p.phone);});save();render();toast(list.length?list.length+" contacts importés":"Aucun contact trouvé dans ce fichier");};fr.onerror=function(){toast("Lecture du fichier impossible");};fr.readAsText(t.files[0]);}
+});
+var GATE={salt:"1f646448dbdf2d2d45f20e4727df230b",iter:150000,hash:"960f246bc2e78673a3af02477e11089aa2cb252dc5e8d3398764873dd3ec9a48"};
+function fromHex(h){var a=new Uint8Array(h.length/2);for(var i=0;i<a.length;i++)a[i]=parseInt(h.substr(i*2,2),16);return a;}
+function toHex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2);}).join("");}
+function derive(code){var enc=new TextEncoder();return crypto.subtle.importKey("raw",enc.encode(code),"PBKDF2",false,["deriveBits"]).then(function(k){return crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:fromHex(GATE.salt),iterations:GATE.iter},k,256);}).then(toHex);}
+function unlock(){document.body.classList.add("ok");render();}
+function remembered(){try{return localStorage.getItem("culte5h-access")===GATE.hash;}catch(e){return false;}}
+if(remembered())unlock();
+else{document.getElementById("gateform").addEventListener("submit",function(ev){ev.preventDefault();
+  var er=document.getElementById("gateerr");er.textContent="";
+  var code=document.getElementById("gatecode").value.trim();
+  if(!(window.crypto&&crypto.subtle)){er.textContent="Ce navigateur ne peut pas vérifier le code. Ouvre la page en https dans Chrome ou Safari.";return;}
+  derive(code).then(function(h){if(h===GATE.hash){try{localStorage.setItem("culte5h-access",h);}catch(e){}unlock();}else{er.textContent="Code incorrect.";}}).catch(function(){er.textContent="Vérification impossible sur ce navigateur.";});
+});}
+})();
+</script>
+</body>
+</html>
