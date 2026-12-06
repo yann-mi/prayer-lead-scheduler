@@ -41,6 +41,9 @@ nav.tabs button[aria-selected=true]{background:var(--acc);color:var(--acc-ink)}
 .btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
 .btn.sms{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .btn.off,.btn[disabled]{opacity:.45;pointer-events:none}
+details.card summary{font-weight:700;font-size:16px;cursor:pointer}
+details.card ol,details.card ul{padding-left:20px;margin:10px 0 2px}
+details.card li{margin:6px 0;font-size:15px}
 .status{display:flex;gap:6px;margin-top:10px}
 .status button{flex:1;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13px;padding:7px 4px;border-radius:9px;cursor:pointer}
 .status button[aria-pressed=true].s-sent{background:var(--sentsoft);color:var(--sent);border-color:var(--sent);font-weight:700}
@@ -96,6 +99,7 @@ h2{font-size:17px;margin:0 0 6px}
     <button role="tab" data-tab="envois" aria-selected="true">Programme</button>
     <button role="tab" data-tab="contacts" aria-selected="false">Contacts</button>
     <button role="tab" data-tab="reglages" aria-selected="false">Réglages</button>
+    <button role="tab" data-tab="aide" aria-selected="false">Aide</button>
   </nav>
   <main id="view"></main>
   <footer class="legal"><b>© 2026 JIREH Solutions IT. Tous droits réservés.</b><br>Cette appli sert uniquement à prévenir des personnes de leur programmation pour une prière ou un culte. La copier, la revendre, la modifier pour la redistribuer, ou l'utiliser pour du démarchage, du spam ou du harcèlement est interdit. Elle n'envoie aucun message à ta place : chaque envoi part de ton propre WhatsApp ou de tes SMS, sous ta responsabilité.</footer>
@@ -259,9 +263,54 @@ function renderReglages(){
    +'<p class="hint">L\'appli prépare le message et ouvre WhatsApp ou ton application SMS ; tu appuies sur envoyer toi-même, puis tu marques « Envoyé ».</p>';
 }
 
+
+function renderAide(){
+  function sec(t,items){return '<details class="card"><summary>'+t+'</summary><ol>'+items.map(function(x){return '<li>'+x+'</li>';}).join("")+'</ol></details>';}
+  view.innerHTML='<h2 style="margin:4px 0 6px">Mode d\'emploi</h2><p class="hint">Touche un titre pour voir les étapes.</p>'
+   +sec("1. Premier démarrage",[
+     "Ouvre le lien et entre le code d'accès. Le navigateur le retient ensuite.",
+     "Va dans <b>Réglages</b>, rubrique <b>Mon téléphone</b>, et choisis <b>Android</b> ou <b>iPhone</b>.",
+     "Vérifie les horaires des deux créneaux (par défaut 5h – 5h40 et 23h – 23h30) et le texte du message.",
+     "Laisse l'indicatif pays à 33 pour la France : il sert aux numéros qui commencent par 0."])
+   +sec("2. Importer un programme Word",[
+     "Onglet <b>Programme</b>, touche <b>Importer un programme (.docx)</b> et choisis le fichier (tableau avec les colonnes 5 hrs, Jours et 23 hrs).",
+     "Vérifie la liste des personnes. Décoche ce qui n'est pas une personne. Tu peux aussi toucher <b>Tout décocher</b>, puis cocher seulement les noms qu'il te faut.",
+     "Laisse <b>Ignorer les dates déjà passées</b> coché pour ne garder que les dates à venir.",
+     "Touche <b>Importer</b>. Les croix (X) du fichier sont ignorées."])
+   +sec("3. Ajouter les numéros",[
+     "Touche <b>Ajouter les numéros</b> dans l'onglet Programme (ou ouvre l'onglet <b>Contacts</b>).",
+     "Sur Android, touche <b>Prendre le numéro dans mes contacts</b>. Sur iPhone, tape le numéro, ou importe un fichier .vcf dans l'onglet Contacts.",
+     "Pour chaque personne, choisis <b>WhatsApp</b> ou <b>SMS</b>.",
+     "Un numéro ne se saisit qu'une seule fois : il est gardé pour toutes les dates."])
+   +sec("4. Envoyer les messages",[
+     "Choisis le créneau en haut (5h ou 23h).",
+     "Touche <b>À envoyer</b> : tu vois les personnes à prévenir dans les 3 prochains jours.",
+     "Touche <b>Envoyer par WhatsApp</b> (ou SMS). L'application s'ouvre avec le message prêt : appuie sur envoyer toi-même.",
+     "Reviens dans l'appli et touche <b>Envoyé</b>. Quand la personne répond, touche <b>Confirmé</b>.",
+     "<b>Copier le message</b> sert à l'envoyer par une autre application."])
+   +sec("5. Ajouter ou corriger à la main",[
+     "<b>+ Ajouter une semaine</b> ou <b>+ Ajouter une date</b> : tape les noms, puis <b>Enregistrer</b>. Laisse vide un jour où personne ne conduit.",
+     "Pour changer la personne d'une date, modifie le nom sur la carte. Le statut revient à « À envoyer ».",
+     "<b>Supprimer cette date</b> retire une date. Dans <b>Contacts</b>, corriger un prénom le change partout."])
+   +sec("6. Modifier le texte du message",[
+     "Ouvre <b>Réglages</b>, rubrique <b>Texte du message</b>.",
+     "Écris <b>{nom}</b>, <b>{date}</b>, <b>{heure}</b> et, si tu veux, <b>{horaire}</b> : ils sont remplacés pour chaque personne.",
+     "<b>Remettre le texte d'origine</b> annule tes changements."])
+   +sec("7. Passer du PC au téléphone",[
+     "Les données restent sur chaque appareil. Rien ne passe tout seul de l'un à l'autre.",
+     "Sur le premier appareil : <b>Réglages</b>, <b>Copier la sauvegarde</b>, puis envoie le texte à toi-même en message privé.",
+     "Sur l'autre appareil : <b>Réglages</b>, colle le texte dans <b>Coller une sauvegarde</b>, puis touche <b>Restaurer</b>.",
+     "La sauvegarde contient des noms et des numéros : ne la partage avec personne d'autre."])
+   +sec("8. Bon à savoir",[
+     "L'appli n'envoie rien toute seule : chaque message part de ton propre WhatsApp ou de tes SMS.",
+     "Ne vide pas les données du navigateur sans faire une sauvegarde : tu perdrais le programme. En navigation privée, rien n'est conservé.",
+     "<b>Vider le programme</b> (Réglages) efface les dates mais garde les contacts.",
+     "Appli © 2026 JIREH Solutions IT. Tous droits réservés."]);
+}
+
 function render(){
   Array.prototype.forEach.call(document.querySelectorAll("nav.tabs button"),function(b){b.setAttribute("aria-selected",b.dataset.tab===tab);});
-  (tab==="envois"?renderEnvois:tab==="contacts"?renderContacts:renderReglages)();
+  (tab==="envois"?renderEnvois:tab==="contacts"?renderContacts:tab==="aide"?renderAide:renderReglages)();
 }
 
 function rename(i,nv){var c=S.contacts[i],old=c.name;
@@ -375,7 +424,8 @@ function impHTML(){
   var h='<div class="card"><h2>Importer le programme</h2><p class="hint">Fichier : '+esc(IMP.file)+'</p>'
    +'<label style="'+CHK+'"><input type="checkbox" data-impopt="from"'+(IMP.from?" checked":"")+'> Ignorer les dates déjà passées</label>'
    +'<label style="'+CHK+'"><input type="checkbox" data-impopt="replace"'+(IMP.replace?" checked":"")+'> Remplacer les dates déjà saisies</label>'
-   +'<label>Personnes trouvées (décoche ce qui n\'est pas une personne)</label>';
+   +'<label>Personnes trouvées (coche celles à importer)</label>'
+   +'<div class="row" style="margin:4px 0 6px"><button class="btn tiny" data-impsel="none">Tout décocher</button><button class="btn tiny" data-impsel="all">Tout cocher</button></div>';
   order.forEach(function(nm){
     var c=contact(nm),has=c&&!noPhone(c);
     h+='<label style="'+CHK+'"><input type="checkbox" data-impname="'+esc(nm)+'"'+(IMP.off[nm]?"":" checked")+'> '+esc(nm)+' · '+names[nm]+'× <span class="hint" style="margin:0">'+(has?"numéro enregistré":"numéro à ajouter")+'</span></label>';
@@ -415,6 +465,7 @@ document.addEventListener("click",function(e){
   var t=e.target.closest("button");if(!t)return;var d=t.dataset;
   if(d.impcancel){IMP=null;render();}
   else if(d.impgo&&IMP){impGo();}
+  else if(d.impsel&&IMP){IMP.off={};if(d.impsel==="none")IMP.items.forEach(function(it){IMP.off[it.name]=true;});render();}
   else if(d.impmiss){onlyMissing=true;tab="contacts";render();window.scrollTo(0,0);}
   else if(d.impall){onlyMissing=false;render();}
   else if(d.impnum!==undefined){var i=+d.impnum;pick().then(function(r){if(!r)return;if(!r.phone){toast("Ce contact n'a pas de numéro");return;}S.contacts[i].phone=r.phone;save();render();toast("Numéro ajouté pour "+S.contacts[i].name);});}
